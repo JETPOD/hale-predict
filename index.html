@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HALE-Predict — Calculateur d'espérance de vie en bonne santé</title>
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --emerald-50: #ecfdf5;
+  --emerald-100: #d1fae5;
+  --emerald-400: #34d399;
+  --emerald-500: #10b981;
+  --emerald-600: #059669;
+  --emerald-700: #047857;
+  --emerald-800: #065f46;
+  --emerald-900: #064e3b;
+  --teal-50: #f0fdfa;
+  --teal-100: #ccfbf1;
+  --teal-500: #14b8a6;
+  --teal-600: #0d9488;
+  --teal-700: #0f766e;
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1e293b;
+  --slate-900: #0f172a;
+  --amber-500: #f59e0b;
+  --amber-100: #fef3c7;
+  --red-500: #ef4444;
+  --red-600: #dc2626;
+  --blue-500: #3b82f6;
+  --blue-100: #dbeafe;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  font-family: 'General Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: linear-gradient(135deg, var(--slate-50) 0%, var(--emerald-50) 100%);
+  color: var(--slate-800);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+.container { max-width: 1280px; margin: 0 auto; padding: 32px 20px; }
+header {
+  text-align: center;
+  margin-bottom: 24px;
+  padding: 24px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  border: 1px solid var(--slate-200);
+}
+header h1 {
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  font-weight: 600;
+  color: var(--emerald-800);
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+header .subtitle { color: var(--slate-600); font-size: 0.95rem; margin-bottom: 12px; }
+.badges { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: var(--emerald-100);
+  color: var(--emerald-800);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+.badge.teal { background: var(--teal-100); color: var(--teal-700); }
+.badge.slate { background: var(--slate-200); color: var(--slate-700); }
+
+.layout { display: grid; grid-template-columns: 1fr; gap: 24px; }
+@media (min-width: 980px) { .layout { grid-template-columns: 1.05fr 1fr; } }
+
+.card {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  border: 1px solid var(--slate-200);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.card h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--emerald-800);
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card .section-desc { font-size: 0.82rem; color: var(--slate-500); margin-bottom: 18px; }
+
+.mode-toggle {
+  display: flex;
+  background: var(--slate-100);
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 16px;
+  gap: 4px;
+}
+.mode-btn {
+  flex: 1;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--slate-600);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.mode-btn.active {
+  background: white;
+  color: var(--emerald-700);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+}
+
+/* Compare scenario banner */
+.scenario-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  margin-bottom: 18px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.scenario-banner.before {
+  background: var(--blue-100);
+  color: #1e3a8a;
+  border: 1px solid #93c5fd;
+}
+.scenario-banner.after {
+  background: var(--amber-100);
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+.scenario-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+}
+.scenario-dot.before { background: var(--blue-500); }
+.scenario-dot.after { background: var(--amber-500); }
+.scenario-banner small {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+.section {
+  border-top: 1px solid var(--slate-200);
+  padding-top: 18px;
+  margin-top: 18px;
+}
+.section:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+.section-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--slate-700);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.field { margin-bottom: 14px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--slate-700);
+  margin-bottom: 6px;
+}
+.field-hint { font-size: 0.72rem; color: var(--slate-500); font-weight: 400; margin-left: 4px; }
+.whtr-hint { margin: -8px 0 16px; padding: 10px 14px; border-radius: 10px; font-size: 0.85rem; line-height: 1.4; background: var(--slate-50); border-left: 3px solid var(--emerald-500); color: var(--slate-700); }
+.whtr-hint.warn { background: #fef3c7; border-left-color: #f59e0b; color: #78350f; }
+.whtr-hint.danger { background: #fee2e2; border-left-color: #ef4444; color: #7f1d1d; }
+.whtr-hint strong { font-weight: 600; }
+.field input[type="number"], .field select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--slate-300);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: #0f172a !important;
+  background: #ffffff !important;
+  -webkit-text-fill-color: #0f172a;
+  font-weight: 500;
+  transition: border-color 0.2s;
+}
+.field input[type="number"]::placeholder {
+  color: #94a3b8 !important;
+  -webkit-text-fill-color: #94a3b8;
+  opacity: 1;
+  font-weight: 400;
+}
+.field select option {
+  color: #0f172a;
+  background: #ffffff;
+}
+.field input[type="number"]:focus, .field select:focus {
+  outline: none;
+  border-color: var(--emerald-500);
+  box-shadow: 0 0 0 3px var(--emerald-100);
+}
+/* Highlight changed fields in compare mode */
+body.compare-mode.editing-after input.changed,
+body.compare-mode.editing-after select.changed {
+  border-color: var(--amber-500);
+  background: #fffbeb;
+}
+.range-row { display: flex; align-items: center; gap: 12px; }
+.range-row input[type="range"] { flex: 1; accent-color: var(--emerald-600); }
+.range-value {
+  min-width: 60px;
+  text-align: right;
+  font-weight: 600;
+  color: var(--emerald-700);
+  font-variant-numeric: tabular-nums;
+}
+.checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.checkbox-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid var(--slate-300);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.83rem;
+  transition: all 0.15s;
+  background: white;
+}
+.checkbox-card:hover { border-color: var(--emerald-400); background: var(--emerald-50); }
+.checkbox-card input { accent-color: var(--emerald-600); }
+.checkbox-card.checked { background: var(--emerald-50); border-color: var(--emerald-500); color: var(--emerald-800); }
+body.compare-mode.editing-after .checkbox-card.changed {
+  background: #fffbeb;
+  border-color: var(--amber-500);
+}
+
+.pro-only { display: none; }
+body.pro-mode .pro-only { display: block; }
+body.pro-mode .public-only { display: none; }
+body.pro-mode .checkbox-card.pro-only { display: flex; }
+
+/* Results */
+.result-hero {
+  background: linear-gradient(135deg, var(--emerald-700) 0%, var(--teal-600) 100%);
+  color: white;
+  padding: 24px 22px;
+  border-radius: 14px;
+  margin-bottom: 18px;
+  text-align: center;
+}
+.result-hero .baseline-label { font-size: 0.78rem; opacity: 0.85; margin-bottom: 4px; }
+.result-hero .baseline-value { font-size: 0.9rem; margin-bottom: 12px; opacity: 0.9; }
+.result-hero .delta-label { font-size: 0.82rem; opacity: 0.9; margin-bottom: 4px; }
+.result-hero .hale-value {
+  font-size: clamp(2.4rem, 6vw, 3.4rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.result-hero .hale-unit { font-size: 1rem; opacity: 0.9; font-weight: 500; }
+.result-hero .delta-detail {
+  margin-top: 12px;
+  font-size: 0.85rem;
+  opacity: 0.95;
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* Compare hero */
+.compare-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.compare-card {
+  padding: 18px 16px;
+  border-radius: 14px;
+  color: white;
+  text-align: center;
+  position: relative;
+}
+.compare-card.before { background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); }
+.compare-card.after { background: linear-gradient(135deg, var(--emerald-700) 0%, var(--teal-600) 100%); }
+.compare-card .tag {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.9;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.compare-card .value {
+  font-size: clamp(2rem, 5vw, 2.8rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.compare-card .unit { font-size: 0.85rem; opacity: 0.9; }
+.compare-card .delta-line {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  opacity: 0.92;
+}
+
+.gain-banner {
+  background: linear-gradient(90deg, var(--amber-500), var(--emerald-500));
+  color: white;
+  padding: 14px 18px;
+  border-radius: 12px;
+  text-align: center;
+  margin-bottom: 18px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.gain-banner .arrow { font-size: 1.4rem; }
+.gain-banner .gain-value { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
+
+.gauge-container { margin: 18px 0; }
+.gauge-track {
+  height: 10px;
+  background: linear-gradient(to right, var(--red-500) 0%, var(--amber-500) 40%, var(--emerald-500) 100%);
+  border-radius: 999px;
+  position: relative;
+}
+.gauge-marker {
+  position: absolute;
+  top: -4px;
+  width: 18px;
+  height: 18px;
+  background: white;
+  border: 3px solid var(--slate-800);
+  border-radius: 50%;
+  transform: translateX(-50%);
+  transition: left 0.4s ease;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  z-index: 2;
+}
+.gauge-marker.before { border-color: var(--blue-500); }
+.gauge-marker.after { border-color: var(--amber-500); }
+.gauge-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--slate-500);
+  margin-top: 6px;
+}
+
+.breakdown { margin-top: 8px; }
+.breakdown h3 {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--slate-700);
+  margin-bottom: 10px;
+}
+.breakdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--slate-100);
+}
+.breakdown-item:last-child { border-bottom: 0; }
+.breakdown-label {
+  flex: 1;
+  font-size: 0.85rem;
+  color: var(--slate-700);
+  font-weight: 500;
+}
+
+/* Single mode bar */
+.breakdown-bar-container {
+  flex: 1.5;
+  height: 8px;
+  background: var(--slate-100);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.breakdown-bar { height: 100%; border-radius: 4px; transition: width 0.4s; }
+.breakdown-bar.positive { background: var(--emerald-500); }
+.breakdown-bar.negative { background: var(--red-500); }
+.breakdown-value {
+  min-width: 64px;
+  text-align: right;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.breakdown-value.positive { color: var(--emerald-700); }
+.breakdown-value.negative { color: var(--red-600); }
+.empty-state { padding: 16px; text-align: center; color: var(--slate-500); font-size: 0.9rem; background: var(--slate-50); border-radius: 10px; }
+.missing-block { margin-top: 14px; padding: 10px 14px; background: var(--slate-50); border-radius: 10px; font-size: 0.85rem; }
+.missing-block summary { cursor: pointer; color: var(--slate-700); font-weight: 500; padding: 2px 0; }
+.missing-block summary:hover { color: var(--emerald-700); }
+.missing-hint { margin: 8px 0 6px; color: var(--slate-600); font-size: 0.8rem; line-height: 1.4; }
+.missing-list { margin: 4px 0 4px 18px; padding: 0; color: var(--slate-600); }
+.missing-list li { margin: 2px 0; font-size: 0.82rem; }
+
+/* Compare mode dual bars */
+.compare-item {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--slate-100);
+}
+.compare-item:last-child { border-bottom: 0; }
+.compare-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.compare-item-label {
+  font-size: 0.85rem;
+  color: var(--slate-700);
+  font-weight: 500;
+}
+.compare-item-delta {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.compare-item-delta.gain { background: var(--emerald-100); color: var(--emerald-800); }
+.compare-item-delta.loss { background: #fee2e2; color: var(--red-600); }
+.compare-item-delta.same { background: var(--slate-100); color: var(--slate-500); }
+.compare-bars { display: flex; flex-direction: column; gap: 4px; }
+.compare-bar-row {
+  display: grid;
+  grid-template-columns: 50px 1fr 60px;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.72rem;
+}
+.compare-bar-row .tag {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.68rem;
+}
+.compare-bar-row.before-row .tag { color: var(--blue-500); }
+.compare-bar-row.after-row .tag { color: var(--amber-600); color: #b45309; }
+.compare-bar-track {
+  height: 6px;
+  background: var(--slate-100);
+  border-radius: 3px;
+  position: relative;
+  overflow: visible;
+}
+.compare-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.4s, left 0.4s;
+  position: absolute;
+  top: 0;
+}
+.compare-bar-fill.before { background: var(--blue-500); }
+.compare-bar-fill.after { background: var(--amber-500); }
+.compare-bar-fill.positive-after { background: var(--emerald-500); }
+.compare-bar-fill.negative-after { background: var(--red-500); }
+.compare-bar-value {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  color: var(--slate-600);
+}
+
+.recos h3 {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--slate-700);
+  margin-bottom: 10px;
+  margin-top: 18px;
+}
+.reco-item {
+  background: var(--emerald-50);
+  border-left: 3px solid var(--emerald-500);
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  color: var(--slate-700);
+}
+.reco-item strong { color: var(--emerald-800); font-weight: 600; }
+.reco-item .reco-impact {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 0.74rem;
+  background: white;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: var(--emerald-700);
+  font-weight: 600;
+}
+
+.disclaimer {
+  background: var(--slate-100);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 0.76rem;
+  color: var(--slate-600);
+  margin-top: 16px;
+  line-height: 1.55;
+}
+.disclaimer strong { color: var(--slate-700); }
+
+.sources { margin-top: 14px; font-size: 0.74rem; color: var(--slate-500); line-height: 1.6; }
+.sources strong { color: var(--slate-700); }
+
+footer {
+  text-align: center;
+  margin-top: 32px;
+  padding: 20px;
+  font-size: 0.78rem;
+  color: var(--slate-500);
+}
+footer .brand { color: var(--emerald-700); font-weight: 600; }
+
+.action-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.btn {
+  padding: 10px 18px;
+  border-radius: 9px;
+  border: none;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-primary { background: var(--emerald-700); color: white; }
+.btn-primary:hover { background: var(--emerald-800); }
+.btn-secondary { background: var(--slate-100); color: var(--slate-700); }
+.btn-secondary:hover { background: var(--slate-200); }
+.btn-amber { background: var(--amber-500); color: white; }
+.btn-amber:hover { background: #d97706; }
+.btn-ghost { background: transparent; color: var(--slate-600); border: 1px solid var(--slate-300); }
+.btn-ghost:hover { background: var(--slate-50); }
+
+details summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--teal-700);
+  font-weight: 500;
+  padding: 6px 0;
+  list-style: none;
+}
+details summary::before { content: "▸ "; }
+details[open] summary::before { content: "▾ "; }
+
+/* Quick scenarios */
+.quick-scenarios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.scenario-chip {
+  padding: 6px 12px;
+  background: white;
+  border: 1px solid var(--slate-300);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: var(--slate-700);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.scenario-chip:hover {
+  background: var(--amber-100);
+  border-color: var(--amber-500);
+  color: #92400e;
+}
+
+.placeholder-text {
+  padding: 24px;
+  text-align: center;
+  color: var(--slate-400);
+  font-size: 0.88rem;
+}
+</style>
+</head>
+<body class="public-mode">
+<div class="container">
+
+<header>
+  <h1>HALE-Predict</h1>
+  <div class="subtitle">Calculateur d'espérance de vie en bonne santé · approche evidence-based</div>
+  <div class="badges">
+    <span class="badge">Mode de vie</span>
+    <span class="badge teal">Performance</span>
+    <span class="badge teal">Biomarqueurs</span>
+    <span class="badge">Biohacking</span>
+    <span class="badge slate">Avant / Après</span>
+    <span class="badge slate">FR · NutricellScience</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- INPUTS -->
+  <div class="card">
+    <h2 id="form-title">Vos données</h2>
+    <p class="section-desc" id="form-subtitle">Renseignez ce que vous connaissez. Les champs pro restent optionnels.</p>
+
+    <div class="mode-toggle">
+      <button class="mode-btn active" data-mode="public">Grand public averti</button>
+      <button class="mode-btn" data-mode="pro">Professionnel de santé</button>
+    </div>
+
+    <!-- Scenario banner shown in compare mode -->
+    <div id="scenario-banner-before" class="scenario-banner before" style="display:none;">
+      <span class="scenario-dot before"></span>
+      <span>Profil <strong>AVANT</strong> figé · vous éditez maintenant le scénario <strong>APRÈS</strong></span>
+      <small>cliquez sur les chips pour des interventions rapides</small>
+    </div>
+
+    <!-- Quick scenario chips (compare mode) -->
+    <div id="quick-scenarios" class="quick-scenarios" style="display:none;">
+      <button class="scenario-chip" data-scenario="quit-smoking">Arrêter le tabac</button>
+      <button class="scenario-chip" data-scenario="zone2">Programme zone 2 + force</button>
+      <button class="scenario-chip" data-scenario="diet">Régime méditerranéen</button>
+      <button class="scenario-chip" data-scenario="sleep">Sommeil 7h régulier</button>
+      <button class="scenario-chip" data-scenario="weight">Perdre 5 kg (IMC -1,5)</button>
+      <button class="scenario-chip" data-scenario="biohack">Pack biohacking complet</button>
+      <button class="scenario-chip" data-scenario="reset-after">↺ Réinitialiser l'après</button>
+    </div>
+
+    <form id="hale-form">
+    <!-- DEMOGRAPHICS -->
+    <div class="section">
+      <div class="section-title">Profil</div>
+      <div class="field-row">
+        <div class="field">
+          <label>Âge actuel</label>
+          <input type="number" id="age" data-field="age" min="20" max="85" value="45">
+        </div>
+        <div class="field">
+          <label>Sexe</label>
+          <select id="sex" data-field="sex">
+            <option value="F">Femme</option>
+            <option value="M" selected>Homme</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIFESTYLE -->
+    <div class="section">
+      <div class="section-title">Mode de vie</div>
+      <p class="section-desc" style="margin-top:-4px;">Laissez vide ou choisissez « Non renseigné » pour les variables que vous ne connaissez pas — l'outil s'adapte.</p>
+      <div class="field">
+        <label>Tabac</label>
+        <select id="smoking" data-field="smoking">
+          <option value="" selected>Non renseigné</option>
+          <option value="never">Jamais fumé</option>
+          <option value="former">Ex-fumeur (>10 ans)</option>
+          <option value="light">Fumeur léger (&lt;10/j)</option>
+          <option value="heavy">Fumeur (≥10/j)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Alcool <span class="field-hint">verres/semaine — optionnel</span></label>
+        <input type="number" id="alcohol" data-field="alcohol" min="0" max="30" step="1" value="" placeholder="ex : 3">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>IMC <span class="field-hint">kg/m² — optionnel</span></label>
+          <input type="number" id="bmi" data-field="bmi" min="15" max="50" step="0.1" value="" placeholder="ex : 23">
+        </div>
+        <div class="field">
+          <label>Sommeil <span class="field-hint">h/nuit — optionnel</span></label>
+          <input type="number" id="sleep" data-field="sleep" min="3" max="12" step="0.5" value="" placeholder="ex : 7">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Tour de taille <span class="field-hint">cm — optionnel</span></label>
+          <input type="number" id="waist" data-field="waist" min="50" max="180" step="0.5" value="" placeholder="ex. 85">
+        </div>
+        <div class="field">
+          <label>Taille <span class="field-hint">cm — optionnel</span></label>
+          <input type="number" id="height" data-field="height" min="130" max="220" step="0.5" value="" placeholder="ex. 175">
+        </div>
+      </div>
+      <div id="whtr-display" class="whtr-hint" style="display:none;"></div>
+      <div class="field">
+        <label>Activité physique modérée à intense</label>
+        <select id="activity" data-field="activity">
+          <option value="" selected>Non renseigné</option>
+          <option value="sedentary">Sédentaire (&lt;30 min/sem)</option>
+          <option value="light">Légère (30-150 min/sem)</option>
+          <option value="moderate">Modérée (150-300 min/sem)</option>
+          <option value="high">Élevée (300-600 min/sem)</option>
+          <option value="athlete">Athlétique (&gt;600 min/sem)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Qualité alimentaire (score type AHEI / MedDiet)</label>
+        <select id="diet" data-field="diet">
+          <option value="" selected>Non renseigné</option>
+          <option value="poor">Très transformée / faible F&L</option>
+          <option value="average">Standard occidentale</option>
+          <option value="good">Méditerranéenne / DASH</option>
+          <option value="optimal">Optimale (whole food, F&L &gt;5/j, oméga-3)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- PERFORMANCE -->
+    <div class="section">
+      <div class="section-title">Performance physique</div>
+      <div class="field">
+        <label>VO₂max <span class="field-hint">ml/kg/min — laisser vide si inconnu</span></label>
+        <input type="number" id="vo2max" data-field="vo2max" min="15" max="80" step="0.5" placeholder="ex : 38">
+      </div>
+      <div class="field pro-only">
+        <label>Force de préhension <span class="field-hint">kg, main dominante</span></label>
+        <input type="number" id="grip" data-field="grip" min="10" max="80" step="1" placeholder="ex : 42">
+      </div>
+      <div class="field pro-only">
+        <label>HRV (rMSSD repos) <span class="field-hint">ms — optionnel</span></label>
+        <input type="number" id="hrv" data-field="hrv" min="10" max="150" step="1" placeholder="ex : 45">
+      </div>
+    </div>
+
+    <!-- BIOMARKERS -->
+    <div class="section">
+      <div class="section-title">Biomarqueurs sanguins</div>
+      <p class="section-desc" style="margin-top:-4px;">Laissez vide ce que vous ne connaissez pas — l'outil s'adapte.</p>
+      <div class="field-row">
+        <div class="field">
+          <label>ApoB <span class="field-hint">mg/dL</span></label>
+          <input type="number" id="apob" data-field="apob" min="30" max="250" step="1" placeholder="ex : 90">
+        </div>
+        <div class="field">
+          <label>HbA1c <span class="field-hint">%</span></label>
+          <input type="number" id="hba1c" data-field="hba1c" min="4" max="14" step="0.1" placeholder="ex : 5.2">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>hs-CRP <span class="field-hint">mg/L</span></label>
+          <input type="number" id="hscrp" data-field="hscrp" min="0" max="20" step="0.1" placeholder="ex : 0.8">
+        </div>
+        <div class="field">
+          <label>Vitamine D 25-OH <span class="field-hint">ng/mL</span></label>
+          <input type="number" id="vitd" data-field="vitd" min="5" max="100" step="1" placeholder="ex : 35">
+        </div>
+      </div>
+      <div class="field-row pro-only">
+        <div class="field">
+          <label>Lp(a) <span class="field-hint">mg/dL — test unique</span></label>
+          <input type="number" id="lpa" data-field="lpa" min="0" max="300" step="1" placeholder="ex : 15">
+        </div>
+        <div class="field">
+          <label>HOMA-IR</label>
+          <input type="number" id="homa" data-field="homa" min="0.3" max="15" step="0.1" placeholder="ex : 1.4">
+        </div>
+      </div>
+      <div class="field-row pro-only">
+        <div class="field">
+          <label>Tension systolique <span class="field-hint">mmHg</span></label>
+          <input type="number" id="sbp" data-field="sbp" min="80" max="220" step="1" placeholder="ex : 120">
+        </div>
+        <div class="field">
+          <label>Homocystéine <span class="field-hint">µmol/L</span></label>
+          <input type="number" id="hcy" data-field="hcy" min="3" max="40" step="0.5" placeholder="ex : 9">
+        </div>
+      </div>
+    </div>
+
+    <!-- BIOHACKING -->
+    <div class="section">
+      <div class="section-title">Biohacking & longévité</div>
+      <div class="checkbox-grid" id="biohacks">
+        <label class="checkbox-card"><input type="checkbox" data-field="bh-omega3"> Oméga-3 (≥2g EPA+DHA)</label>
+        <label class="checkbox-card"><input type="checkbox" data-field="bh-creatine"> Créatine 3-5g/j</label>
+        <label class="checkbox-card"><input type="checkbox" data-field="bh-zone2"> Zone 2 ≥3h/sem</label>
+        <label class="checkbox-card"><input type="checkbox" data-field="bh-strength"> Renforcement musculaire ≥2x/sem</label>
+        <label class="checkbox-card"><input type="checkbox" data-field="bh-sauna"> Sauna ≥4x/sem</label>
+        <label class="checkbox-card"><input type="checkbox" data-field="bh-fasting"> Jeûne intermittent régulier</label>
+        <label class="checkbox-card"><input type="checkbox" data-field="bh-social"> Liens sociaux forts</label>
+        <label class="checkbox-card"><input type="checkbox" data-field="bh-stress"> Gestion stress (méditation/HRV)</label>
+        <label class="checkbox-card pro-only"><input type="checkbox" data-field="bh-dunedin"> DunedinPACE &lt;1.0</label>
+        <label class="checkbox-card pro-only"><input type="checkbox" data-field="bh-cgm"> Suivi CGM/glycémie</label>
+      </div>
+    </div>
+    </form>
+
+    <div class="action-row">
+      <button class="btn btn-primary" id="calc-btn">Calculer mon HALE</button>
+      <button class="btn btn-amber" id="compare-btn">▶ Simuler une intervention</button>
+      <button class="btn btn-ghost" id="reset-btn">Réinitialiser</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card">
+    <h2 id="result-title">Votre projection</h2>
+    <p class="section-desc" id="result-subtitle">Espérance de vie en bonne santé estimée et gains modifiables.</p>
+
+    <!-- Single result hero -->
+    <div id="single-result">
+      <div class="result-hero">
+        <div class="baseline-label">Baseline HALE France (OMS 2021)</div>
+        <div class="baseline-value" id="baseline-text">— ans</div>
+        <div class="delta-label">Votre HALE projeté</div>
+        <div>
+          <span class="hale-value" id="hale-result">—</span>
+          <span class="hale-unit">ans en bonne santé</span>
+        </div>
+        <div class="delta-detail" id="delta-detail">
+          <span>Renseignez vos données puis calculez</span>
+        </div>
+      </div>
+      <div class="gauge-container">
+        <div class="gauge-track">
+          <div class="gauge-marker" id="gauge-marker" style="left: 50%;"></div>
+        </div>
+        <div class="gauge-labels">
+          <span>-12 ans</span><span>Baseline</span><span>+14 ans</span>
+        </div>
+      </div>
+      <div class="breakdown" id="breakdown">
+        <div class="placeholder-text">La décomposition par facteur s'affichera ici.</div>
+      </div>
+    </div>
+
+    <!-- Compare result -->
+    <div id="compare-result" style="display:none;">
+      <div class="compare-hero">
+        <div class="compare-card before">
+          <div class="tag">● Avant</div>
+          <div><span class="value" id="hale-before">—</span></div>
+          <div class="unit">ans en bonne santé</div>
+          <div class="delta-line" id="before-delta">—</div>
+        </div>
+        <div class="compare-card after">
+          <div class="tag">● Après</div>
+          <div><span class="value" id="hale-after">—</span></div>
+          <div class="unit">ans en bonne santé</div>
+          <div class="delta-line" id="after-delta">—</div>
+        </div>
+      </div>
+
+      <div class="gain-banner" id="gain-banner">
+        <span class="arrow">↗</span>
+        <span>Gain net potentiel :</span>
+        <span class="gain-value" id="gain-value">+0,0 ans</span>
+      </div>
+
+      <div class="gauge-container">
+        <div class="gauge-track" style="position:relative;">
+          <div class="gauge-marker before" id="gauge-marker-before" style="left:50%;"></div>
+          <div class="gauge-marker after" id="gauge-marker-after" style="left:50%;"></div>
+        </div>
+        <div class="gauge-labels">
+          <span>-12 ans</span><span>Baseline</span><span>+14 ans</span>
+        </div>
+      </div>
+
+      <div class="breakdown">
+        <h3>Comparaison par facteur</h3>
+        <div id="compare-breakdown">
+          <div class="placeholder-text">La comparaison apparaîtra ici.</div>
+        </div>
+      </div>
+    </div>
+
+    <details style="margin-top:18px;" class="pro-only">
+      <summary>Méthodologie & pondérations</summary>
+      <div class="sources">
+        <p><strong>Baseline :</strong> HALE OMS France 2021 (H 70,8 ans, F 73,5 ans), ajusté à l'âge.</p>
+        <p><strong>Mode de vie :</strong> Li 2018, Circulation — 5 facteurs low-risk → +14 ans F / +12 ans H à 50 ans.</p>
+        <p><strong>VO₂max :</strong> Mandsager 2018, JAMA Network Open — HR 0,20 elite vs low ; +1 MET ≈ -13 % mortalité.</p>
+        <p><strong>Force de préhension :</strong> Méta Nature Sci Rep 2024 — HR 1,16 par -5 kg.</p>
+        <p><strong>Sommeil :</strong> Yin 2017, JAHA — U-shape nadir 7 h ; RR +6 %/h en dessous, +13 %/h au dessus.</p>
+        <p><strong>ApoB :</strong> EAS 2022 — optimal &lt;90 mg/dL, idéal 60-80.</p>
+        <p><strong>HbA1c :</strong> NHANES III — U-shape, nadir 5,0-5,4 %.</p>
+        <p><strong>WHtR (tour de taille / taille) :</strong> Ashwell meta 2012, Mayo Clinic Proc (pooled analysis) — perte EV ~3 ans H / ~5 ans F entre extrêmes. Frontiers Nutr 2025 (NHANES n=47 741) : seuil 0,58, +35 % mortalité CV. Pondération réduite ×0,55 si IMC déjà renseigné (anti-double-comptage).</p>
+        <p><strong>hs-CRP :</strong> JUPITER + Emerging Risk Factors Collaboration — doublement = +25 % risque CV.</p>
+        <p><strong>Lp(a) :</strong> Copenhagen Mendelian Randomization — +22 % IDM par doublement.</p>
+        <p><strong>Plafonds :</strong> ±15 ans max, rendements décroissants au delà de 8 ans cumulés.</p>
+      </div>
+    </details>
+
+    <div class="recos" id="recos"></div>
+
+    <div class="disclaimer">
+      <strong>Limites :</strong> outil pédagogique basé sur des données épidémiologiques moyennes (cohortes occidentales adultes). Les coefficients ne s'appliquent pas linéairement à tous les individus. Ne remplace pas une consultation médicale, un bilan cardiologique ou un avis personnalisé. La génétique, l'environnement et l'accès aux soins comptent pour ≈50 % du résultat final.
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div><span class="brand">HALE-Predict</span> · v1.3.1 · variables optionnelles, mode comparatif, adiposité centrale</div>
+  <div style="margin-top:6px;">Conçu par Dr Jean-Étienne Podik pour <strong>NutricellScience</strong> — données : OMS GBD, UK Biobank, NHANES, cohortes Harvard, Mandsager 2018, Li 2018, EAS 2022, JUPITER.</div>
+</footer>
+
+</div>
+
+<script>
+// ============================================================
+// HALE-PREDICT v1.3 — Variables optionnelles : facteurs non renseignés ignorés
+// ============================================================
+const HALE_BASELINE = { M: 70.8, F: 73.5 };
+const LE_BASELINE = { M: 79.5, F: 85.6 };
+
+const state = {
+  mode: 'single',           // 'single' | 'compare'
+  lifestyleMode: 'public',  // 'public' | 'pro'
+  before: null              // snapshot of data when entering compare mode
+};
+
+// -------- DATA SERIALIZATION ------------------------------
+function readForm() {
+  const data = {};
+  document.querySelectorAll('[data-field]').forEach(el => {
+    const key = el.dataset.field;
+    if (el.type === 'checkbox') data[key] = el.checked;
+    else if (el.type === 'number' || el.type === 'range') {
+      data[key] = el.value === '' ? NaN : parseFloat(el.value);
+    } else data[key] = el.value;
+  });
+  return data;
+}
+
+function writeForm(data) {
+  document.querySelectorAll('[data-field]').forEach(el => {
+    const key = el.dataset.field;
+    if (!(key in data)) return;
+    const v = data[key];
+    if (el.type === 'checkbox') {
+      el.checked = !!v;
+      el.closest('.checkbox-card').classList.toggle('checked', el.checked);
+    } else if (el.type === 'number' || el.type === 'range') {
+      el.value = isNaN(v) ? '' : v;
+
+    } else el.value = v;
+  });
+}
+
+// -------- HIGHLIGHT CHANGED FIELDS ------------------------
+function highlightChangedFields() {
+  if (state.mode !== 'compare' || !state.before) return;
+  const current = readForm();
+  document.querySelectorAll('[data-field]').forEach(el => {
+    const key = el.dataset.field;
+    const beforeVal = state.before[key];
+    const currentVal = current[key];
+    const changed = JSON.stringify(beforeVal) !== JSON.stringify(currentVal)
+      && !(Number.isNaN(beforeVal) && Number.isNaN(currentVal));
+    if (el.type === 'checkbox') {
+      el.closest('.checkbox-card').classList.toggle('changed', changed);
+    } else {
+      el.classList.toggle('changed', changed);
+    }
+  });
+}
+
+// ============================================================
+// PURE CALCULATION ENGINE
+// returns { hale, total, breakdown[], baseline }
+// ============================================================
+function computeHALE(d) {
+  const breakdown = [];
+  let lifestyle = 0, perf = 0, bio = 0, bh = 0;
+
+  // ---- LIFESTYLE ----
+  // Helper : ne pousse le facteur dans le breakdown que s'il est renseigné
+  const hasValue = (v) => v !== undefined && v !== null && v !== '' && !(typeof v === 'number' && isNaN(v));
+
+  if (hasValue(d.smoking)) {
+    let tobacco = 0;
+    if (d.smoking === 'never') tobacco = 2.5;
+    else if (d.smoking === 'former') tobacco = 1.0;
+    else if (d.smoking === 'light') tobacco = -3.0;
+    else if (d.smoking === 'heavy') tobacco = -6.0;
+    breakdown.push({ key:'smoking', label:'Tabac', value: tobacco });
+    lifestyle += tobacco;
+  }
+
+  if (hasValue(d.alcohol)) {
+    let alc = 0;
+    if (d.alcohol <= 7) alc = 0.5;
+    else if (d.alcohol <= 14) alc = -0.5;
+    else if (d.alcohol <= 21) alc = -1.5;
+    else alc = -3.0;
+    breakdown.push({ key:'alcohol', label:'Alcool', value: alc });
+    lifestyle += alc;
+  }
+
+  if (hasValue(d.bmi)) {
+    let bmiD = 0;
+    if (d.bmi >= 18.5 && d.bmi < 25) bmiD = 1.5;
+    else if (d.bmi >= 25 && d.bmi < 30) bmiD = -0.8;
+    else if (d.bmi >= 30 && d.bmi < 35) bmiD = -2.5;
+    else if (d.bmi >= 35) bmiD = -4.5;
+    else if (d.bmi < 18.5) bmiD = -1.0;
+    breakdown.push({ key:'bmi', label:'IMC', value: bmiD });
+    lifestyle += bmiD;
+  }
+
+  // WHtR (rapport tour de taille / taille) — Ashwell, Mayo Clinic Proc, Frontiers in Nutrition 2025
+  // Seuils: <0,5 optimal | 0,5-0,58 modéré | ≥0,58 risque élevé (+35% mortalité CV)
+  // Pondération réduite (×0,55) si IMC également renseigné pour éviter le double comptage
+  let whtrD = 0;
+  if (d.waist > 0 && d.height > 0) {
+    const whtr = d.waist / d.height;
+    if (whtr < 0.43) whtrD = -0.3;
+    else if (whtr < 0.50) whtrD = 1.2;
+    else if (whtr < 0.54) whtrD = 0.2;
+    else if (whtr < 0.58) whtrD = -0.8;
+    else if (whtr < 0.63) whtrD = -2.0;
+    else whtrD = -3.0;
+    // Pondération anti-double-comptage avec IMC
+    if (d.bmi && d.bmi > 0) whtrD = whtrD * 0.55;
+    // Cap final ±1,5 ans
+    whtrD = Math.max(-1.5, Math.min(1.5, whtrD));
+    breakdown.push({ key:'whtr', label:'Tour de taille/taille', value: whtrD });
+    lifestyle += whtrD;
+  }
+
+  if (hasValue(d.activity)) {
+    const actMap = { sedentary:-2.0, light:-0.5, moderate:1.5, high:2.5, athlete:2.8 };
+    const actD = actMap[d.activity];
+    if (actD !== undefined) {
+      breakdown.push({ key:'activity', label:'Activité physique', value: actD });
+      lifestyle += actD;
+    }
+  }
+
+  if (hasValue(d.diet)) {
+    const dietMap = { poor:-2.0, average:0, good:1.8, optimal:3.0 };
+    const dietD = dietMap[d.diet];
+    if (dietD !== undefined) {
+      breakdown.push({ key:'diet', label:'Alimentation', value: dietD });
+      lifestyle += dietD;
+    }
+  }
+
+  if (hasValue(d.sleep)) {
+    let sleepD = 0;
+    const dev = d.sleep - 7;
+    if (Math.abs(dev) <= 0.5) sleepD = 1.0;
+    else if (dev < 0) sleepD = Math.max(-3.0, -1.2 * Math.abs(dev));
+    else sleepD = Math.max(-3.5, -1.5 * dev);
+    breakdown.push({ key:'sleep', label:'Sommeil', value: sleepD });
+    lifestyle += sleepD;
+  }
+
+  // ---- PERFORMANCE ----
+  if (!isNaN(d.vo2max)) {
+    const ref = d.sex === 'M' ? 35 : 30;
+    const v = Math.max(-4, Math.min(4, (d.vo2max - ref) * 0.15));
+    breakdown.push({ key:'vo2max', label:'VO₂max', value: v });
+    perf += v;
+  }
+  if (!isNaN(d.grip)) {
+    const ref = d.sex === 'M' ? 40 : 26;
+    const v = Math.max(-2, Math.min(2, (d.grip - ref) * 0.05));
+    breakdown.push({ key:'grip', label:'Force de préhension', value: v });
+    perf += v;
+  }
+  if (!isNaN(d.hrv)) {
+    const v = d.hrv >= 50 ? 0.8 : d.hrv >= 30 ? 0 : -0.8;
+    breakdown.push({ key:'hrv', label:'HRV', value: v });
+    perf += v;
+  }
+
+  // ---- BIOMARKERS ----
+  if (!isNaN(d.apob)) {
+    let v = 0;
+    if (d.apob < 70) v = 1.2;
+    else if (d.apob < 90) v = 0.5;
+    else if (d.apob < 110) v = -0.5;
+    else if (d.apob < 130) v = -1.5;
+    else v = -2.8;
+    breakdown.push({ key:'apob', label:'ApoB', value: v });
+    bio += v;
+  }
+  if (!isNaN(d.hba1c)) {
+    let v = 0;
+    if (d.hba1c < 5.0) v = -0.3;
+    else if (d.hba1c <= 5.4) v = 1.2;
+    else if (d.hba1c <= 5.6) v = 0.4;
+    else if (d.hba1c <= 6.0) v = -0.8;
+    else if (d.hba1c <= 6.5) v = -1.8;
+    else v = -3.5;
+    breakdown.push({ key:'hba1c', label:'HbA1c', value: v });
+    bio += v;
+  }
+  if (!isNaN(d.hscrp)) {
+    let v = 0;
+    if (d.hscrp < 0.5) v = 1.0;
+    else if (d.hscrp < 1.0) v = 0.3;
+    else if (d.hscrp < 3.0) v = -0.8;
+    else v = -2.0;
+    breakdown.push({ key:'hscrp', label:'hs-CRP', value: v });
+    bio += v;
+  }
+  if (!isNaN(d.vitd)) {
+    let v = 0;
+    if (d.vitd < 20) v = -1.5;
+    else if (d.vitd < 30) v = -0.3;
+    else if (d.vitd <= 60) v = 0.6;
+    else v = -0.2;
+    breakdown.push({ key:'vitd', label:'Vitamine D', value: v });
+    bio += v;
+  }
+  if (!isNaN(d.lpa)) {
+    let v = 0;
+    if (d.lpa < 30) v = 0.3;
+    else if (d.lpa < 75) v = -0.8;
+    else if (d.lpa < 125) v = -1.8;
+    else v = -3.0;
+    breakdown.push({ key:'lpa', label:'Lp(a)', value: v });
+    bio += v;
+  }
+  if (!isNaN(d.homa)) {
+    let v = 0;
+    if (d.homa < 1.0) v = 0.5;
+    else if (d.homa < 2.0) v = 0.1;
+    else if (d.homa < 3.0) v = -0.8;
+    else v = -1.8;
+    breakdown.push({ key:'homa', label:'HOMA-IR', value: v });
+    bio += v;
+  }
+  if (!isNaN(d.sbp)) {
+    let v = 0;
+    if (d.sbp < 120) v = 0.5;
+    else if (d.sbp < 130) v = 0;
+    else if (d.sbp < 140) v = -0.8;
+    else if (d.sbp < 160) v = -2.0;
+    else v = -3.5;
+    breakdown.push({ key:'sbp', label:'Tension systolique', value: v });
+    bio += v;
+  }
+  if (!isNaN(d.hcy)) {
+    let v = 0;
+    if (d.hcy < 10) v = 0.2;
+    else if (d.hcy < 15) v = -0.4;
+    else v = -1.2;
+    breakdown.push({ key:'hcy', label:'Homocystéine', value: v });
+    bio += v;
+  }
+
+  // ---- BIOHACKING ----
+  const bhMap = {
+    'bh-omega3': { val:0.6, label:'Oméga-3' },
+    'bh-creatine': { val:0.3, label:'Créatine' },
+    'bh-zone2': { val:1.2, label:'Zone 2' },
+    'bh-strength': { val:1.0, label:'Renforcement musculaire' },
+    'bh-sauna': { val:1.5, label:'Sauna' },
+    'bh-fasting': { val:0.4, label:'Jeûne intermittent' },
+    'bh-social': { val:1.8, label:'Liens sociaux' },
+    'bh-stress': { val:0.8, label:'Gestion du stress' },
+    'bh-dunedin': { val:1.5, label:'DunedinPACE <1.0' },
+    'bh-cgm': { val:0.3, label:'Suivi CGM' }
+  };
+  Object.entries(bhMap).forEach(([k, info]) => {
+    if (d[k]) {
+      breakdown.push({ key:k, label: info.label, value: info.val });
+      bh += info.val;
+    }
+  });
+
+  // ---- TOTAL with diminishing returns ----
+  const raw = lifestyle + perf + bio + bh;
+  let total;
+  if (Math.abs(raw) <= 8) total = raw;
+  else {
+    const sign = Math.sign(raw);
+    total = sign * (8 + (Math.abs(raw) - 8) * 0.5);
+  }
+  total = Math.max(-15, Math.min(15, total));
+
+  const baseHale = HALE_BASELINE[d.sex];
+  const ageAdjust = (45 - d.age) * 0.4;
+  const adjustedBaseline = baseHale + ageAdjust;
+  const hale = adjustedBaseline + total;
+
+  return { hale, total, raw, breakdown, baseline: baseHale, adjustedBaseline, sex: d.sex };
+}
+
+// ============================================================
+// SINGLE MODE RENDERING
+// ============================================================
+function renderSingle() {
+  const data = readForm();
+  const r = computeHALE(data);
+
+  document.getElementById('baseline-text').textContent =
+    `${r.baseline.toFixed(1)} ans · ${r.sex === 'M' ? 'hommes' : 'femmes'}`;
+  document.getElementById('hale-result').textContent = r.hale.toFixed(1);
+
+  const sign = r.total >= 0 ? '+' : '';
+  const color = r.total >= 0 ? '#a7f3d0' : '#fecaca';
+  document.getElementById('delta-detail').innerHTML = `
+    <span style="color:${color};">Écart : <strong>${sign}${r.total.toFixed(1)} ans</strong></span>
+    <span>·</span>
+    <span>EV totale ~ ${(LE_BASELINE[r.sex] + r.total * 0.7).toFixed(1)} ans</span>
+  `;
+
+  const range = r.total >= 0 ? 14 : 12;
+  const pct = 50 + (r.total / range) * 50;
+  document.getElementById('gauge-marker').style.left = Math.max(2, Math.min(98, pct)) + '%';
+
+  // Breakdown
+  const sorted = [...r.breakdown].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  const maxAbs = Math.max(...sorted.map(b => Math.abs(b.value)), 1);
+  const el = document.getElementById('breakdown');
+  const itemsHtml = sorted.length
+    ? sorted.map(b => {
+        const w = (Math.abs(b.value) / maxAbs) * 100;
+        const cls = b.value >= 0 ? 'positive' : 'negative';
+        const sgn = b.value >= 0 ? '+' : '';
+        return `<div class="breakdown-item">
+          <span class="breakdown-label">${b.label}</span>
+          <div class="breakdown-bar-container"><div class="breakdown-bar ${cls}" style="width:${w}%;"></div></div>
+          <span class="breakdown-value ${cls}">${sgn}${b.value.toFixed(1)} ans</span>
+        </div>`;
+      }).join('')
+    : '<p class="empty-state">Renseignez au moins un facteur pour visualiser la décomposition.</p>';
+
+  // Facteurs non renseignés — transparence
+  const missing = listMissingFactors(data);
+  const missingHtml = missing.length
+    ? `<details class="missing-block"><summary>${missing.length} facteur${missing.length>1?'s':''} non renseigné${missing.length>1?'s':''} — cliquez pour voir</summary>
+        <p class="missing-hint">Ces facteurs ne sont pas comptés dans votre score. Plus vous renseignez de variables, plus l'estimation devient précise.</p>
+        <ul class="missing-list">${missing.map(m => `<li>${m}</li>`).join('')}</ul>
+      </details>`
+    : '';
+
+  el.innerHTML = '<h3>Décomposition par facteur</h3>' + itemsHtml + missingHtml;
+
+  renderRecos(sorted, data);
+}
+
+// Liste exhaustive des facteurs et détection des manquants
+function listMissingFactors(d) {
+  const checks = [
+    { ok: d.smoking, label: 'Tabac' },
+    { ok: d.alcohol !== undefined && d.alcohol !== '' && !isNaN(d.alcohol), label: 'Alcool' },
+    { ok: !isNaN(d.bmi), label: 'IMC' },
+    { ok: !isNaN(d.waist) && !isNaN(d.height), label: 'Tour de taille + taille (WHtR)' },
+    { ok: d.activity, label: 'Activité physique' },
+    { ok: d.diet, label: 'Qualité alimentaire' },
+    { ok: !isNaN(d.sleep), label: 'Sommeil' },
+    { ok: !isNaN(d.vo2max), label: 'VO₂max' },
+    { ok: !isNaN(d.grip), label: 'Force de préhension' },
+    { ok: !isNaN(d.apob), label: 'ApoB' },
+    { ok: !isNaN(d.hba1c), label: 'HbA1c' },
+    { ok: !isNaN(d.hscrp), label: 'hs-CRP' },
+    { ok: !isNaN(d.vitd), label: 'Vitamine D' },
+    { ok: !isNaN(d.lpa), label: 'Lp(a)' },
+    { ok: !isNaN(d.tsh), label: 'TSH' },
+    { ok: !isNaN(d.ferritin), label: 'Ferritine' },
+    { ok: !isNaN(d.homocysteine), label: 'Homocystéine' }
+  ];
+  return checks.filter(c => !c.ok).map(c => c.label);
+}
+
+// ============================================================
+// COMPARE MODE RENDERING
+// ============================================================
+function renderCompare() {
+  const before = state.before;
+  const after = readForm();
+  const rBefore = computeHALE(before);
+  const rAfter = computeHALE(after);
+  const gain = rAfter.hale - rBefore.hale;
+
+  document.getElementById('hale-before').textContent = rBefore.hale.toFixed(1);
+  document.getElementById('hale-after').textContent = rAfter.hale.toFixed(1);
+
+  const sBefore = rBefore.total >= 0 ? '+' : '';
+  const sAfter = rAfter.total >= 0 ? '+' : '';
+  document.getElementById('before-delta').textContent =
+    `Écart baseline ${sBefore}${rBefore.total.toFixed(1)} ans`;
+  document.getElementById('after-delta').textContent =
+    `Écart baseline ${sAfter}${rAfter.total.toFixed(1)} ans`;
+
+  // Gain banner
+  const gainSign = gain >= 0 ? '+' : '';
+  const gainEl = document.getElementById('gain-value');
+  gainEl.textContent = `${gainSign}${gain.toFixed(1)} ans`;
+  const banner = document.getElementById('gain-banner');
+  if (gain >= 0.5) {
+    banner.style.background = 'linear-gradient(90deg, var(--emerald-500), var(--teal-600))';
+    banner.querySelector('.arrow').textContent = '↗';
+  } else if (gain <= -0.5) {
+    banner.style.background = 'linear-gradient(90deg, var(--red-500), #b91c1c)';
+    banner.querySelector('.arrow').textContent = '↘';
+  } else {
+    banner.style.background = 'linear-gradient(90deg, var(--slate-400), var(--slate-500))';
+    banner.querySelector('.arrow').textContent = '→';
+  }
+
+  // Gauge — two markers
+  const placeMarker = (val, id) => {
+    const range = val >= 0 ? 14 : 12;
+    const pct = 50 + (val / range) * 50;
+    document.getElementById(id).style.left = Math.max(2, Math.min(98, pct)) + '%';
+  };
+  placeMarker(rBefore.total, 'gauge-marker-before');
+  placeMarker(rAfter.total, 'gauge-marker-after');
+
+  // Compare breakdown — merge by key
+  const beforeMap = new Map(rBefore.breakdown.map(b => [b.key, b]));
+  const afterMap = new Map(rAfter.breakdown.map(b => [b.key, b]));
+  const allKeys = new Set([...beforeMap.keys(), ...afterMap.keys()]);
+
+  const merged = [];
+  allKeys.forEach(k => {
+    const b = beforeMap.get(k);
+    const a = afterMap.get(k);
+    const label = (a || b).label;
+    const valBefore = b ? b.value : 0;
+    const valAfter = a ? a.value : 0;
+    merged.push({ key: k, label, before: valBefore, after: valAfter, delta: valAfter - valBefore });
+  });
+  merged.sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta));
+
+  const maxAbs = Math.max(...merged.flatMap(m => [Math.abs(m.before), Math.abs(m.after)]), 1);
+
+  const breakdownHtml = merged.map(m => {
+    const deltaSign = m.delta > 0 ? '+' : (m.delta < 0 ? '' : '±');
+    const deltaCls = m.delta > 0.05 ? 'gain' : (m.delta < -0.05 ? 'loss' : 'same');
+    const deltaText = Math.abs(m.delta) < 0.05 ? 'inchangé' : `${deltaSign}${m.delta.toFixed(1)} ans`;
+
+    const buildBar = (val, cls) => {
+      const w = (Math.abs(val) / maxAbs) * 50; // each side max 50%
+      const left = val >= 0 ? 50 : (50 - w);
+      return `<div class="compare-bar-fill ${cls}" style="left:${left}%;width:${w}%;"></div>
+              <div style="position:absolute;left:50%;top:-2px;width:1px;height:10px;background:var(--slate-300);"></div>`;
+    };
+
+    const beforeSign = m.before >= 0 ? '+' : '';
+    const afterSign = m.after >= 0 ? '+' : '';
+
+    return `<div class="compare-item">
+      <div class="compare-item-header">
+        <span class="compare-item-label">${m.label}</span>
+        <span class="compare-item-delta ${deltaCls}">${deltaText}</span>
+      </div>
+      <div class="compare-bars">
+        <div class="compare-bar-row before-row">
+          <span class="tag">Avant</span>
+          <div class="compare-bar-track">${buildBar(m.before, 'before')}</div>
+          <span class="compare-bar-value">${beforeSign}${m.before.toFixed(1)}</span>
+        </div>
+        <div class="compare-bar-row after-row">
+          <span class="tag">Après</span>
+          <div class="compare-bar-track">${buildBar(m.after, 'after')}</div>
+          <span class="compare-bar-value">${afterSign}${m.after.toFixed(1)}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('compare-breakdown').innerHTML = breakdownHtml;
+
+  // Recos based on remaining negative factors in "after"
+  const sortedAfter = [...rAfter.breakdown].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  renderRecos(sortedAfter, after, { gain });
+
+  highlightChangedFields();
+}
+
+// ============================================================
+// RECOMMENDATIONS
+// ============================================================
+function renderRecos(sorted, data, opts = {}) {
+  const recos = [];
+  const negFactors = sorted.filter(b => b.value < -0.5).slice(0, 3);
+
+  if (opts.gain !== undefined && opts.gain >= 1) {
+    recos.push({
+      text: `<strong>Intervention rentable</strong> : votre simulation gagne ${opts.gain.toFixed(1)} ans en bonne santé. Les bénéfices arrivent en cumulé sur 10-20 ans.`,
+      impact: 'maintenir'
+    });
+  } else if (opts.gain !== undefined && opts.gain < 0) {
+    recos.push({
+      text: `<strong>Attention</strong> : votre scénario "Après" est moins favorable que l'"Avant" (${opts.gain.toFixed(1)} ans). Réévaluez les paramètres modifiés.`,
+      impact: 'à revoir'
+    });
+  }
+
+  negFactors.forEach(f => {
+    const impact = Math.abs(f.value).toFixed(1);
+    recos.push({
+      text: recoText(f.label),
+      impact: `+${impact} ans potentiels`
+    });
+  });
+
+  const missing = [];
+  if (isNaN(data.apob)) missing.push('ApoB');
+  if (isNaN(data.hba1c)) missing.push('HbA1c');
+  if (isNaN(data.hscrp)) missing.push('hs-CRP');
+  if (missing.length > 0 && state.lifestyleMode === 'public') {
+    recos.push({
+      text: `Demandez à votre médecin un dosage <strong>${missing.slice(0,2).join(' + ')}</strong> pour affiner la projection.`,
+      impact: 'précision +'
+    });
+  }
+  if (isNaN(data.vo2max)) {
+    recos.push({
+      text: `Mesurez votre <strong>VO₂max</strong> (test d'effort, montre, test de Cooper) — meilleur prédicteur unique de mortalité.`,
+      impact: 'précision ++'
+    });
+  }
+
+  const el = document.getElementById('recos');
+  if (recos.length === 0) {
+    el.innerHTML = '<h3>Recommandations prioritaires</h3><div class="reco-item">Profil très optimisé. Maintenez la trajectoire et surveillez régulièrement vos biomarqueurs clés.<span class="reco-impact">excellent</span></div>';
+  } else {
+    el.innerHTML = '<h3>Recommandations prioritaires</h3>' +
+      recos.slice(0, 5).map(r => `<div class="reco-item">${r.text} <span class="reco-impact">${r.impact}</span></div>`).join('');
+  }
+}
+
+function recoText(label) {
+  const map = {
+    'Tabac': '<strong>Arrêt du tabac</strong> — bénéfice quasi complet en 10 ans (Doll BMJ 2004).',
+    'Alcool': '<strong>Réduisez l\'alcool</strong> à ≤7 verres/sem (Lancet 2018, GBD).',
+    'IMC': '<strong>Optimisez votre IMC</strong> vers 20-25 via déficit calorique modéré + renforcement.',
+    'Tour de taille/taille': '<strong>Visez un WHtR &lt;0,50</strong> (tour de taille &lt; moitié de votre taille). Au-delà de 0,58 : +35 % mortalité CV (Frontiers Nutr 2025).',
+    'Activité physique': 'Visez <strong>150-300 min/sem d\'activité modérée + 2x renforcement</strong> (OMS).',
+    'Alimentation': 'Passez à un régime <strong>méditerranéen / DASH</strong> (Estruch PREDIMED, NEJM).',
+    'Sommeil': '<strong>Visez 7-8h</strong> avec horaires réguliers (Windred Sleep 2024).',
+    'VO₂max': '<strong>Améliorez votre VO₂max</strong> via zone 2 (3-4h/sem) + 1 séance HIIT/sem.',
+    'Force de préhension': '<strong>Renforcement musculaire</strong> 2-3x/sem ciblant force globale.',
+    'ApoB': '<strong>Baissez ApoB &lt;90 mg/dL</strong> : régime, fibres solubles, ± statine selon risque CV.',
+    'HbA1c': '<strong>Optimisez HbA1c 5,0-5,4 %</strong> : glucides IG bas, marche post-prandiale, zone 2.',
+    'hs-CRP': '<strong>Réduisez l\'inflammation chronique</strong> (oméga-3, sommeil, graisse viscérale).',
+    'Vitamine D': '<strong>Supplémentation vit D 1000-2000 UI/j</strong> pour cible 30-60 ng/mL.',
+    'Lp(a)': '<strong>Lp(a) élevée</strong> = génétique : optimisez agressivement tous les autres facteurs CV.',
+    'HOMA-IR': '<strong>Sensibilité insuline</strong> : déficit calorique, zone 2, jeûne intermittent.',
+    'Tension systolique': '<strong>Tension élevée</strong> : DASH, perte poids, sodium &lt;5g/j, activité.',
+    'Homocystéine': '<strong>Folates + B12 + B6</strong> (légumes verts, légumineuses, supplémentation).'
+  };
+  return map[label] || `Optimisez <strong>${label}</strong>.`;
+}
+
+// ============================================================
+// MODE SWITCHING
+// ============================================================
+function enterCompareMode() {
+  state.before = readForm();
+  state.mode = 'compare';
+  document.body.classList.add('compare-mode', 'editing-after');
+
+  document.getElementById('single-result').style.display = 'none';
+  document.getElementById('compare-result').style.display = 'block';
+  document.getElementById('scenario-banner-before').style.display = 'flex';
+  document.getElementById('quick-scenarios').style.display = 'flex';
+
+  document.getElementById('form-title').textContent = 'Scénario "Après"';
+  document.getElementById('form-subtitle').textContent =
+    'Modifiez les paramètres pour simuler une intervention. Les champs modifiés apparaissent en orange.';
+  document.getElementById('result-title').textContent = 'Comparaison Avant / Après';
+  document.getElementById('result-subtitle').textContent =
+    'Impact estimé de votre intervention sur l\'espérance de vie en bonne santé.';
+
+  document.getElementById('compare-btn').textContent = '← Revenir au mode simple';
+  document.getElementById('compare-btn').classList.remove('btn-amber');
+  document.getElementById('compare-btn').classList.add('btn-ghost');
+
+  renderCompare();
+}
+
+function exitCompareMode() {
+  state.mode = 'single';
+  state.before = null;
+  document.body.classList.remove('compare-mode', 'editing-after');
+
+  document.getElementById('single-result').style.display = 'block';
+  document.getElementById('compare-result').style.display = 'none';
+  document.getElementById('scenario-banner-before').style.display = 'none';
+  document.getElementById('quick-scenarios').style.display = 'none';
+
+  document.getElementById('form-title').textContent = 'Vos données';
+  document.getElementById('form-subtitle').textContent = 'Renseignez ce que vous connaissez. Les champs pro restent optionnels.';
+  document.getElementById('result-title').textContent = 'Votre projection';
+  document.getElementById('result-subtitle').textContent = 'Espérance de vie en bonne santé estimée et gains modifiables.';
+
+  document.getElementById('compare-btn').textContent = '▶ Simuler une intervention';
+  document.getElementById('compare-btn').classList.add('btn-amber');
+  document.getElementById('compare-btn').classList.remove('btn-ghost');
+
+  // Clear changed highlights
+  document.querySelectorAll('.changed').forEach(el => el.classList.remove('changed'));
+
+  renderSingle();
+}
+
+// ============================================================
+// QUICK SCENARIOS
+// ============================================================
+const scenarios = {
+  'quit-smoking': () => {
+    document.getElementById('smoking').value = 'never';
+  },
+  'zone2': () => {
+    document.getElementById('activity').value = 'high';
+    document.querySelector('[data-field="bh-zone2"]').checked = true;
+    document.querySelector('[data-field="bh-strength"]').checked = true;
+    document.querySelectorAll('[data-field^="bh-"]').forEach(cb =>
+      cb.closest('.checkbox-card').classList.toggle('checked', cb.checked)
+    );
+  },
+  'diet': () => {
+    document.getElementById('diet').value = 'good';
+    document.querySelector('[data-field="bh-omega3"]').checked = true;
+    document.querySelectorAll('[data-field^="bh-"]').forEach(cb =>
+      cb.closest('.checkbox-card').classList.toggle('checked', cb.checked)
+    );
+  },
+  'sleep': () => {
+    document.getElementById('sleep').value = 7;
+    document.querySelector('[data-field="bh-stress"]').checked = true;
+    document.querySelectorAll('[data-field^="bh-"]').forEach(cb =>
+      cb.closest('.checkbox-card').classList.toggle('checked', cb.checked)
+    );
+  },
+  'weight': () => {
+    const cur = parseFloat(document.getElementById('bmi').value);
+    if (!isNaN(cur)) document.getElementById('bmi').value = Math.max(18.5, cur - 1.5).toFixed(1);
+    const wCur = parseFloat(document.getElementById('waist').value);
+    if (!isNaN(wCur)) document.getElementById('waist').value = Math.max(60, wCur - 5).toFixed(1);
+    updateWhtrHint();
+  },
+  'biohack': () => {
+    ['bh-omega3','bh-creatine','bh-zone2','bh-strength','bh-sauna','bh-social','bh-stress'].forEach(k => {
+      const cb = document.querySelector(`[data-field="${k}"]`);
+      if (cb) {
+        cb.checked = true;
+        cb.closest('.checkbox-card').classList.add('checked');
+      }
+    });
+  },
+  'reset-after': () => {
+    if (state.before) writeForm(state.before);
+  }
+};
+
+// ============================================================
+// EVENT HANDLERS
+// ============================================================
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.lifestyleMode = btn.dataset.mode;
+    document.body.classList.toggle('pro-mode', btn.dataset.mode === 'pro');
+  });
+});
+
+document.querySelectorAll('.checkbox-card input').forEach(cb => {
+  cb.addEventListener('change', () => {
+    cb.closest('.checkbox-card').classList.toggle('checked', cb.checked);
+    if (state.mode === 'compare') renderCompare();
+  });
+});
+
+// WHtR live hint
+function updateWhtrHint() {
+  const w = parseFloat(document.getElementById('waist').value);
+  const h = parseFloat(document.getElementById('height').value);
+  const box = document.getElementById('whtr-display');
+  if (!w || !h || w <= 0 || h <= 0) { box.style.display = 'none'; return; }
+  const ratio = w / h;
+  let cls = '', msg = '';
+  if (ratio < 0.50) { cls = ''; msg = `<strong>WHtR ≈ ${ratio.toFixed(2)}</strong> — Zone optimale (&lt;0,50). Adiposité centrale faible.`; }
+  else if (ratio < 0.58) { cls = 'warn'; msg = `<strong>WHtR ≈ ${ratio.toFixed(2)}</strong> — Zone intermédiaire. Cible : tour de taille &lt; ${Math.round(h*0.5)} cm.`; }
+  else { cls = 'danger'; msg = `<strong>WHtR ≈ ${ratio.toFixed(2)}</strong> — Risque cardiométabolique élevé (≥0,58 : +35 % mortalité CV, +70 % mortalité diabète).`; }
+  box.className = 'whtr-hint ' + cls;
+  box.innerHTML = msg;
+  box.style.display = 'block';
+}
+
+// Live update in compare mode
+document.querySelectorAll('input[type="number"], input[type="range"], select').forEach(el => {
+  el.addEventListener('input', () => {
+    updateWhtrHint();
+    if (state.mode === 'compare') renderCompare();
+  });
+  el.addEventListener('change', () => {
+    updateWhtrHint();
+    if (state.mode === 'compare') renderCompare();
+  });
+});
+updateWhtrHint();
+
+document.getElementById('calc-btn').addEventListener('click', () => {
+  if (state.mode === 'single') renderSingle();
+  else renderCompare();
+});
+
+document.getElementById('compare-btn').addEventListener('click', () => {
+  if (state.mode === 'single') enterCompareMode();
+  else exitCompareMode();
+});
+
+document.querySelectorAll('.scenario-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const fn = scenarios[chip.dataset.scenario];
+    if (fn) {
+      fn();
+      renderCompare();
+    }
+  });
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  if (state.mode === 'compare') exitCompareMode();
+  document.querySelectorAll('input[type="number"]').forEach(i => {
+    if (i.placeholder) i.value = '';
+  });
+  document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    cb.checked = false;
+    cb.closest('.checkbox-card').classList.remove('checked');
+  });
+  // Réinitialiser : seuls âge et sexe gardent une valeur (ancres baseline)
+  document.getElementById('age').value = 45;
+  document.getElementById('sex').value = 'M';
+  document.getElementById('bmi').value = '';
+  document.getElementById('sleep').value = '';
+  document.getElementById('alcohol').value = '';
+  document.getElementById('smoking').value = '';
+  document.getElementById('activity').value = '';
+  document.getElementById('diet').value = '';
+  document.getElementById('waist').value = '';
+  document.getElementById('height').value = '';
+  updateWhtrHint();
+  renderSingle();
+});
+
+// Initial
+renderSingle();
+</script>
+</body>
+</html>
